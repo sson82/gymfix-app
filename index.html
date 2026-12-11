@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>gymfix</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="home">
+  <div id="stage">
+    <div id="mirror">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+  </div>
+
+  <!-- 운동 중 위쪽 숫자 -->
+  <header id="hud">
+    <div class="stat main"><span class="label" id="countLabel">회</span><span id="count">0</span><span id="partial" class="label"></span></div>
+    <div class="stat"><span class="label" id="angleLabel">각도</span><span id="angle">–</span></div>
+    <div class="stat"><span class="label">방금 점수</span><span id="score">–</span></div>
+    <div class="stat small"><span id="dev">준비 중</span></div>
+  </header>
+
+  <div id="edge"></div>
+  <div id="cue"></div>
+
+  <!-- 시작 타이머 · 자리 잡기 · 기준 측정 -->
+  <section id="big">
+    <div id="bigNum"></div>
+    <div id="bigText"></div>
+    <ul id="checks">
+      <li id="ckBody">전신이 보입니다</li>
+      <li id="ckSize">거리가 알맞습니다</li>
+      <li id="ckView">방향이 맞습니다</li>
+      <li id="ckLight">밝기 충분</li>
+    </ul>
+    <div id="bigSub"></div>
+  </section>
+
+  <!-- 홈: 오늘 운동 -->
+  <section id="home">
+    <header class="bar"><h1>gymfix</h1><span id="todayDate" class="muted"></span></header>
+    <div id="goal"></div>
+    <div id="hero"></div>
+    <div id="routineHead"><h2>오늘 운동</h2><span id="today" class="muted"></span></div>
+    <div id="routine"></div>
+    <button id="btnAdd" class="primary" data-ic="plus">운동 추가</button>
+    <button id="btnWeekly" class="ghost" hidden></button>
+    <div id="homeMsg" class="muted"></div>
+    <div id="homeCards"></div>
+    <div id="homeWide"></div>
+    <div id="quickWrap"><h2>빠른 시작</h2><div id="quick"></div></div>
+  </section>
+
+  <!-- 기록 -->
+  <section id="log" class="page">
+    <header class="bar"><h1>기록</h1></header>
+    <div id="logBody"></div>
+  </section>
+
+  <!-- 변화 -->
+  <section id="stats" class="page">
+    <header class="bar"><h1>변화</h1></header>
+    <h2>체중</h2>
+    <div class="bwRow"><input id="bwDate" type="date" aria-label="날짜"><input id="bwInput" type="number" inputmode="decimal" step="0.1" placeholder="체중 (kg)"><button id="bwSave">저장</button></div>
+    <div id="bwMsg" class="muted"></div>
+    <div id="bwChart" class="chart"></div><div id="bwNote" class="muted"></div>
+    <h2>주간 운동량</h2>
+    <div id="volChart" class="chart"></div><div id="volNote" class="muted"></div>
+    <h2>운동별 최고 기록</h2>
+    <div id="prBody"></div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="settings" class="page">
+    <header class="bar"><h1>설정</h1></header>
+    <div id="setBody"></div>
+    <h2>기록 보관</h2>
+    <div id="dataInfo" class="card"></div>
+    <button id="btnExport">백업 파일 내려받기</button>
+    <label class="button ghost">백업 파일 불러오기<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+    <div id="exportMsg" class="muted"></div>
+  </section>
+
+  <!-- 세트 분석 리포트 (저장한 기록으로 계산한다) -->
+  <section id="report" hidden>
+    <header class="bar"><button id="reportBack" class="icon" aria-label="닫기" data-ic="back"></button><h1>세트 분석</h1></header>
+    <div id="reportBody"></div>
+  </section>
+
+  <!-- 뼈대 다시보기 (저장한 관절 좌표로 다시 그린다) -->
+  <section id="replay" hidden>
+    <header class="bar"><button id="replayBack" class="icon" aria-label="닫기" data-ic="back"></button><h1 id="replayTitle"></h1></header>
+    <canvas id="replayCanvas"></canvas>
+    <div id="replayInfo"></div>
+    <div id="replayLive"></div>
+    <div id="replayReps" class="chips"></div>
+    <div id="replayCtl">
+      <button id="replayPlay" class="icon" aria-label="멈춤"></button>
+      <input id="replayBar" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+      <span id="replayTime"></span>
+      <button id="replaySpeed" class="ghost">1배속</button>
+    </div>
+  </section>
+
+  <!-- 아래 메뉴 -->
+  <nav id="tabs">
+    <button data-tab="home" data-ic="dumbbell">오늘</button>
+    <button data-tab="log" data-ic="list">기록</button>
+    <button data-tab="stats" data-ic="trend">변화</button>
+    <button data-tab="settings" data-ic="sliders">설정</button>
+  </nav>
+
+  <!-- 운동 고르기 -->
+  <section id="picker">
+    <header class="bar"><button id="btnPickBack" class="icon" aria-label="뒤로" data-ic="back"></button>
+      <input id="search" type="search" placeholder="운동 이름 검색 (예: 스쿼트)" autocomplete="off"></header>
+    <div id="chipsGroup" class="chips"></div>
+    <div id="chipsEquip" class="chips small"></div>
+    <div id="pickList"></div>
+    <div id="pickBar"><button id="btnPickAdd" class="primary" disabled>운동을 골라 주세요</button></div>
+  </section>
+
+  <!-- 세트 준비: 무게 · 타이머 -->
+  <section id="setup">
+    <header class="bar"><button id="btnSetupBack" class="icon" aria-label="뒤로" data-ic="back"></button><h1 id="setupName"></h1></header>
+    <div id="demo"></div>
+    <div id="placing" class="card"></div>
+    <div class="two">
+      <label class="fieldrow">무게 (kg)
+        <input id="weight" type="number" inputmode="decimal" min="0" step="2.5" placeholder="맨몸">
+      </label>
+      <label class="fieldrow">목표 횟수
+        <input id="target" type="number" inputmode="numeric" min="0" step="1" placeholder="없음">
+      </label>
+    </div>
+    <div class="fieldrow">시작 타이머 (폰을 세우고 자리로 갈 시간)
+      <div id="timerSeg" class="seg"><button data-s="3">3초</button><button data-s="5">5초</button><button data-s="10">10초</button><button data-s="15">15초</button></div>
+    </div>
+    <div id="last" class="muted"></div>
+    <div id="message"></div>
+    <button id="btnStart" class="primary" disabled>세트 시작</button>
+    <div class="row">
+      <button id="btnFlip" class="ghost">앞 카메라</button>
+      <label id="btnFile" class="button ghost">영상으로 시험
+        <input id="fileInput" type="file" accept="video/*" hidden>
+      </label>
+    </div>
+    <details id="manualBox">
+      <summary>카메라 없이 기록만 하기</summary>
+      <div class="bwRow"><input id="manualReps" type="number" inputmode="numeric" min="1" step="1" placeholder="한 횟수"><button id="btnManual">기록</button></div>
+      <div class="muted">위에 적은 무게로 한 세트를 기록합니다. 자세 점수는 남지 않습니다.</div>
+    </details>
+  </section>
+
+  <!-- 진행 중 버튼 -->
+  <footer id="runbar">
+    <button id="btnPlus">+5초</button>
+    <button id="btnStop" class="danger">정지</button>
+  </footer>
+
+  <!-- 세트 결과 + 휴식 -->
+  <section id="result">
+    <div id="resultBody"></div>
+    <div id="restBar">
+      <div><span class="label">휴식 남음</span><b id="restNum">–</b></div>
+      <button id="btnRestPlus">+30초</button>
+      <button id="btnNext" class="primary">다음 세트</button>
+      <button id="btnDone" class="ghost">운동 끝</button>
+    </div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
