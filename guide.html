@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gymfix — 사용법</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #121212; color: #f5f5f5; font-family: system-ui, "Noto Sans KR", sans-serif; }
+  #wrap { max-width: 480px; margin: 0 auto; padding: 12px 16px 24px; box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header a { color: #f5f5f5; display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; border-radius: 50%; }
+  :focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+  button { font-family: inherit; transition: transform .12s cubic-bezier(.2,.8,.2,1); } button:active:not(:disabled) { transform: scale(.97); }
+  html { -webkit-tap-highlight-color: transparent; }
+  h1 { font-size: 18px; margin: 0; }
+  canvas { width: 100%; aspect-ratio: 1; border-radius: 20px; background: #1c1c1c; display: block; }
+  #dots { display: flex; gap: 6px; justify-content: center; }
+  #dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a3a3a; }
+  #dots i.on { background: #22c55e; }
+  #step { color: #9aa0a6; font-size: 13px; }
+  #cap { font-size: 19px; line-height: 1.45; font-weight: 600; min-height: 84px; }
+  #nav { display: flex; gap: 10px; margin-top: auto; }
+  button { flex: 1; min-height: 56px; border: 0; border-radius: 28px; font-size: 17px; font-weight: 700; background: #2a2a2a; color: #f5f5f5; }
+  button.go { background: #22c55e; color: #0b0b0b; }
+  button:disabled { opacity: 0.35; }
+  #note { color: #8f8f8f; font-size: 12px; }
+</style></head><body>
+<div id="wrap">
+  <header><a href="./" aria-label="돌아가기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title"></h1></header>
+  <canvas id="c" width="840" height="840"></canvas>
+  <div id="dots"></div>
+  <div><div id="step"></div><div id="cap"></div></div>
+  <div id="note">일반적인 사용법입니다. 기구마다 손잡이 · 걸쇠 모양이 다를 수 있습니다.</div>
+  <div id="nav"><button id="prev">이전</button><button id="next" class="go">다음</button></div>
+</div>
+<script type="module">
+import { EXERCISES } from "./exercises.js";
+import { GUIDES } from "./guides.js";
+import { drawExercise, viewFor } from "./man3d.js";
+const id = new URLSearchParams(location.search).get("id") || "pull_up";
+const ex = EXERCISES.find((e) => e.id === id), steps = GUIDES[id] ?? [];
+const $ = (x) => document.getElementById(x), ctx = $("c").getContext("2d");
+$("title").textContent = (ex?.name ?? id) + " — 사용법";
+let i = 0, t = 0, since = performance.now(), cur = null; // cur: 지금 카메라 (단계가 바뀌면 부드럽게 옮겨 감)
+function show() {
+  const s = steps[i]; since = performance.now();
+  $("step").textContent = `${i + 1} / ${steps.length}`; $("cap").textContent = s?.cap ?? "이 운동의 사용법은 아직 없습니다.";
+  $("dots").innerHTML = steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+  $("prev").disabled = i === 0; $("next").textContent = i === steps.length - 1 ? "처음부터" : "다음";
+}
+$("prev").onclick = () => { if (i > 0) { i--; show(); } };
+$("next").onclick = () => { i = i === steps.length - 1 ? 0 : i + 1; show(); };
+function frame(now) {
+  requestAnimationFrame(frame);
+  const s = steps[i]; if (!s) return;
+  const el = (now - since) / 1000, ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, x)));
+  const want = s.t === "loop" ? 0.5 - 0.5 * Math.cos((Math.PI * 2 * el) / 2.8) : s.t === "up" ? ease((el - 0.6) / 1.4) : s.t === "down" ? 1 - ease((el - 0.6) / 2.4) : s.t;
+  t += (want - t) * (typeof s.t === "number" ? 0.12 : 1);
+  const v = viewFor(id, s.focus, t), goal = { x: v.c.x, y: v.c.y, z: v.c.z, r: v.r, az: v.az + (s.az ?? 0), el: v.el };
+  if (!cur) cur = { ...goal };
+  for (const k in goal) cur[k] += (goal[k] - cur[k]) * 0.09;
+  drawExercise(ctx, 840, id, ex?.group, t, { c: { x: cur.x, y: cur.y, z: cur.z }, r: cur.r, az: cur.az, el: cur.el });
+}
+show(); requestAnimationFrame(frame);
+window.__guide = { go: (k) => { i = k; show(); } };
+</script></body></html>
